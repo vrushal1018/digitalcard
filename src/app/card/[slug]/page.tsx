@@ -153,8 +153,8 @@ export async function generateMetadata({
         {
           url: primaryImage,
           secureUrl: primaryImage,
-          width: 600,
-          height: 600,
+          width: 1200,
+          height: 630,
           alt: `${card.name}`,
           type: imageType,
         },
@@ -162,7 +162,7 @@ export async function generateMetadata({
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: pageTitle,
       description: pageDescription,
       images: [primaryImage],
