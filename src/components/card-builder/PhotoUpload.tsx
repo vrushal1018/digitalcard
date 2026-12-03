@@ -103,7 +103,7 @@ export function PhotoUpload({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <label className="block text-sm font-medium text-zinc-300">
-          Profile Photo <span className="text-rose-400">*</span>
+          Profile Photo <span className="text-xs font-normal text-zinc-500">(Optional)</span>
         </label>
         <button
           type="button"

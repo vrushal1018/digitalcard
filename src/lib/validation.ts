@@ -37,10 +37,6 @@ export function validateCardForm(data: Partial<CardFormData>): { isValid: boolea
     errors.officeLocation = "Office location must be at least 3 characters";
   }
 
-  if (!data.photoUrl || !data.photoUrl.trim()) {
-    errors.photo = "Profile photo is required";
-  }
-
   return {
     isValid: Object.keys(errors).length === 0,
     errors,

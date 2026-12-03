@@ -17,6 +17,20 @@ describe("Validation helpers", () => {
     expect(Object.keys(result.errors).length).toBe(0);
   });
 
+  it("validates a valid card form even without a profile photo", () => {
+    const validWithoutPhoto = {
+      name: "Alex Jordan",
+      designation: "Creative Director",
+      companyName: "Innovative Spaces",
+      phoneNumber: "+91 98765 43210",
+      officeLocation: "BKC, Mumbai, Maharashtra",
+    };
+
+    const result = validateCardForm(validWithoutPhoto);
+    expect(result.isValid).toBe(true);
+    expect(Object.keys(result.errors).length).toBe(0);
+  });
+
   it("detects missing or invalid required fields", () => {
     const emptyResult = validateCardForm({});
     expect(emptyResult.isValid).toBe(false);
@@ -25,7 +39,7 @@ describe("Validation helpers", () => {
     expect(emptyResult.errors.companyName).toBeDefined();
     expect(emptyResult.errors.phoneNumber).toBeDefined();
     expect(emptyResult.errors.officeLocation).toBeDefined();
-    expect(emptyResult.errors.photo).toBeDefined();
+    expect(emptyResult.errors.photo).toBeUndefined();
   });
 
   it("validates image file types and size", () => {
