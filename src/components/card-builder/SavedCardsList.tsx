@@ -12,6 +12,8 @@ import {
   Trash2,
   Loader2,
   AlertTriangle,
+  Search,
+  X,
 } from "lucide-react";
 
 interface SavedCardsListProps {
@@ -29,6 +31,7 @@ export function SavedCardsList({
 }: SavedCardsListProps) {
   const [cards, setCards] = useState<DigitalCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [confirmingSlug, setConfirmingSlug] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
@@ -212,11 +215,26 @@ export function SavedCardsList({
     return null;
   }
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredCards = normalizedQuery
+    ? cards.filter((c) => {
+        const fields = [
+          c.name,
+          c.designation,
+          c.companyName,
+          c.phoneNumber,
+          c.email,
+          c.slug,
+        ];
+        return fields.some((f) => f && f.toLowerCase().includes(normalizedQuery));
+      })
+    : cards;
+
   return (
     <div className="mt-10 sm:mt-12 bg-zinc-950/70 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-2xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+          <div className="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 flex-shrink-0">
             <CreditCard className="w-4 h-4" />
           </div>
           <div>
@@ -228,13 +246,54 @@ export function SavedCardsList({
             </p>
           </div>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 self-start sm:self-auto">
-          {cards.length} {cards.length === 1 ? "Card" : "Cards"} Total
-        </span>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, company, role..."
+              aria-label="Search saved digital cards"
+              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-zinc-900/90 border border-zinc-800 rounded-xl text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/30 transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <span className="text-xs font-semibold px-2.5 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 self-start sm:self-auto whitespace-nowrap">
+            {normalizedQuery
+              ? `${filteredCards.length} of ${cards.length} Cards`
+              : `${cards.length} ${cards.length === 1 ? "Card" : "Cards"} Total`}
+          </span>
+        </div>
       </div>
 
+      {filteredCards.length === 0 ? (
+        <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30">
+          <p className="text-sm text-zinc-300 font-medium">
+            No saved cards match &ldquo;{searchQuery.trim()}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="mt-3 px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sky-400 transition-colors cursor-pointer"
+          >
+            Clear search
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-        {cards.map((c) => {
+        {filteredCards.map((c) => {
           const isCurrent = currentSlug && c.slug.toLowerCase() === currentSlug.toLowerCase();
           return (
             <div
@@ -379,6 +438,7 @@ export function SavedCardsList({
           );
         })}
       </div>
+      )}
     </div>
   );
 }
