@@ -265,22 +265,23 @@ async function writeDeletedSlugsToFile(
 
 export async function getDeletedSlugs(): Promise<Set<string>> {
   const memoryDeleted = globalThis.__INACARD_DELETED__ || new Set<string>();
-  const localDeleted = await readDeletedSlugsFromFile(LOCAL_DELETED_FILE);
-  const tmpDeleted = await readDeletedSlugsFromFile(TMP_DELETED_FILE);
+  const redis = getRedisClient();
+
+  const [localDeleted, tmpDeleted, redisDeleted] = await Promise.all([
+    readDeletedSlugsFromFile(LOCAL_DELETED_FILE),
+    readDeletedSlugsFromFile(TMP_DELETED_FILE),
+    redis
+      ? redis.smembers("inacard:deleted").catch((e) => {
+          console.warn("Failed to fetch deleted slugs from Redis:", e);
+          return [] as string[];
+        })
+      : Promise.resolve([] as string[]),
+  ]);
 
   for (const s of localDeleted) memoryDeleted.add(s.toLowerCase());
   for (const s of tmpDeleted) memoryDeleted.add(s.toLowerCase());
-
-  const redis = getRedisClient();
-  if (redis) {
-    try {
-      const redisDeleted = (await redis.smembers("inacard:deleted")) as string[];
-      if (Array.isArray(redisDeleted)) {
-        for (const s of redisDeleted) memoryDeleted.add(s.toLowerCase());
-      }
-    } catch (e) {
-      console.warn("Failed to fetch deleted slugs from Redis:", e);
-    }
+  if (Array.isArray(redisDeleted)) {
+    for (const s of redisDeleted) memoryDeleted.add(s.toLowerCase());
   }
 
   globalThis.__INACARD_DELETED__ = memoryDeleted;
@@ -288,25 +289,27 @@ export async function getDeletedSlugs(): Promise<Set<string>> {
 }
 
 export async function getAllCards(): Promise<DigitalCard[]> {
-  const deletedSlugs = await getDeletedSlugs();
   const memoryCards = globalThis.__INACARD_STORE__ || [];
-  const localCards = await readCardsFromFile(LOCAL_CARDS_FILE);
-  const tmpCards = await readCardsFromFile(TMP_CARDS_FILE);
+  const redis = getRedisClient();
+
+  const [deletedSlugs, localCards, tmpCards, fetchedRedis] = await Promise.all([
+    getDeletedSlugs(),
+    readCardsFromFile(LOCAL_CARDS_FILE),
+    readCardsFromFile(TMP_CARDS_FILE),
+    redis
+      ? redis.get<DigitalCard[]>("inacard:cards").catch((e) => {
+          console.warn("Failed to fetch cards from Redis:", e);
+          return null;
+        })
+      : Promise.resolve(null),
+  ]);
 
   let redisCards: DigitalCard[] = [];
-  const redis = getRedisClient();
-  if (redis) {
-    try {
-      const fetched = await redis.get<DigitalCard[]>("inacard:cards");
-      if (Array.isArray(fetched) && fetched.length > 0) {
-        redisCards = fetched;
-      } else if (localCards.length > 0) {
-        // Seed Redis with local cards if Redis is empty
-        await redis.set("inacard:cards", localCards);
-      }
-    } catch (e) {
-      console.warn("Failed to fetch cards from Redis:", e);
-    }
+  if (Array.isArray(fetchedRedis) && fetchedRedis.length > 0) {
+    redisCards = fetchedRedis;
+  } else if (redis && localCards.length > 0) {
+    // Seed Redis with local cards in the background if Redis is empty
+    redis.set("inacard:cards", localCards).catch(() => {});
   }
 
   // Deduplicate by slug, keeping the newest updatedAt record for each card

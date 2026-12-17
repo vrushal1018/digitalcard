@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -19,7 +20,7 @@ interface CardPageProps {
   };
 }
 
-async function resolveCard(slug: string, token?: string) {
+const resolveCard = cache(async (slug: string, token?: string) => {
   const deletedSlugs = await getDeletedSlugs();
   if (deletedSlugs.has(slug.toLowerCase())) {
     return null;
@@ -31,9 +32,9 @@ async function resolveCard(slug: string, token?: string) {
     const decoded = decodeCardToken(token);
     if (decoded && decoded.slug.toLowerCase() === slug.toLowerCase()) {
       if (!card) {
-        // Recovery fallback if card does not exist in storage
+        // Recovery fallback if card does not exist in storage (persist in background)
         card = decoded;
-        await saveCardToStorage(decoded);
+        saveCardToStorage(decoded).catch(() => {});
       } else {
         // If card already exists in storage, only allow token if it is strictly NEWER
         // Legacy shared tokens without timestamp (epoch 0) will never revert newer card edits
@@ -41,14 +42,14 @@ async function resolveCard(slug: string, token?: string) {
         const tokenTime = decoded.updatedAt ? new Date(decoded.updatedAt).getTime() : 0;
         if (tokenTime > cardTime) {
           card = decoded;
-          await saveCardToStorage(decoded);
+          saveCardToStorage(decoded).catch(() => {});
         }
       }
     }
   }
 
   return card;
-}
+});
 
 function getAppUrl(): string {
   if (process.env.NEXT_PUBLIC_APP_URL) {

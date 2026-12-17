@@ -217,6 +217,12 @@ export function CardForm({
 
       const tokenToPass = !data.hasDatabase && data.token ? data.token : null;
 
+      // Pre-warm the public card route & edge cache so WhatsApp unfurls faster when shared
+      if (activeSlug && typeof window !== "undefined") {
+        const prewarmUrl = `/card/${activeSlug}${tokenToPass ? `?d=${tokenToPass}` : ""}`;
+        fetch(prewarmUrl, { method: "GET" }).catch(() => {});
+      }
+
       if (editingSlug && onCardUpdated) {
         onCardUpdated(activeSlug, tokenToPass);
       } else if (onCardCreated) {
