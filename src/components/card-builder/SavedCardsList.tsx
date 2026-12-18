@@ -38,6 +38,7 @@ export function SavedCardsList({
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
   const [isMigrating, setIsMigrating] = useState(false);
   const [migrationNotice, setMigrationNotice] = useState<string | null>(null);
+  const [showOnlyUnreachable, setShowOnlyUnreachable] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -271,6 +272,7 @@ export function SavedCardsList({
       }
 
       // Refresh card list from server and merge safely with localStorage cache
+      let latestCards = cards;
       const cardsRes = await fetch("/api/cards");
       if (cardsRes.ok) {
         const cardsData = await cardsRes.json();
@@ -303,6 +305,7 @@ export function SavedCardsList({
             const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
             return timeB - timeA;
           });
+          latestCards = merged;
           setCards(merged);
           if (typeof window !== "undefined") {
             localStorage.setItem("inacard_saved_cards", JSON.stringify(merged));
@@ -310,8 +313,15 @@ export function SavedCardsList({
         }
       }
 
+      const remainingList = latestCards.filter(
+        (c) =>
+          (c.photoUrl && c.photoUrl.includes("ibb.co")) ||
+          (c.bgUrl && c.bgUrl.includes("ibb.co"))
+      );
       const skippedMsg =
-        skippedUrls.length > 0 ? ` (${skippedUrls.length} unreachable image(s) skipped)` : "";
+        skippedUrls.length > 0
+          ? ` (${skippedUrls.length} unreachable image(s) skipped${remainingList.length > 0 ? `: ${remainingList.map((c) => c.name).join(", ")}` : ""})`
+          : "";
       setMigrationNotice(
         `Done! Migrated ${totalMigratedImages} image${totalMigratedImages === 1 ? "" : "s"} across ${totalUpdatedCards} card${totalUpdatedCards === 1 ? "" : "s"} to Vercel Blob.${skippedMsg}`
       );
@@ -326,8 +336,15 @@ export function SavedCardsList({
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const baseCards = showOnlyUnreachable
+    ? cards.filter(
+        (c) =>
+          (c.photoUrl && c.photoUrl.includes("ibb.co")) ||
+          (c.bgUrl && c.bgUrl.includes("ibb.co"))
+      )
+    : cards;
   const filteredCards = normalizedQuery
-    ? cards.filter((c) => {
+    ? baseCards.filter((c) => {
         const fields = [
           c.name,
           c.designation,
@@ -338,7 +355,7 @@ export function SavedCardsList({
         ];
         return fields.some((f) => f && f.toLowerCase().includes(normalizedQuery));
       })
-    : cards;
+    : baseCards;
 
   return (
     <div className="mt-10 sm:mt-12 bg-zinc-950/70 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-2xl">
@@ -387,25 +404,43 @@ export function SavedCardsList({
           </span>
 
           {hasLegacyImgbbCards && (
-            <button
-              type="button"
-              onClick={handleMigrateToBlob}
-              disabled={isMigrating}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              title="Move all existing ImgBB photos to fast Vercel Blob storage"
-            >
-              {isMigrating ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Migrating...</span>
-                </>
-              ) : (
-                <>
-                  <CloudUpload className="w-3.5 h-3.5" />
-                  <span>Migrate Photos to Blob</span>
-                </>
-              )}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowOnlyUnreachable((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  showOnlyUnreachable
+                    ? "bg-amber-500/25 border-amber-400 text-amber-200"
+                    : "bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30 text-amber-300"
+                }`}
+                title="Filter cards whose ImgBB image is still unmigrated or unreachable"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>
+                  {showOnlyUnreachable ? "Show All Cards" : "Show Unmigrated ImgBB"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleMigrateToBlob}
+                disabled={isMigrating}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                title="Move all existing ImgBB photos to fast Vercel Blob storage"
+              >
+                {isMigrating ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Migrating...</span>
+                  </>
+                ) : (
+                  <>
+                    <CloudUpload className="w-3.5 h-3.5" />
+                    <span>Migrate Photos to Blob</span>
+                  </>
+                )}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -473,6 +508,12 @@ export function SavedCardsList({
                     {isCurrent && (
                       <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/30">
                         Editing
+                      </span>
+                    )}
+                    {((c.photoUrl && c.photoUrl.includes("ibb.co")) ||
+                      (c.bgUrl && c.bgUrl.includes("ibb.co"))) && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                        ImgBB Unmigrated
                       </span>
                     )}
                   </div>
