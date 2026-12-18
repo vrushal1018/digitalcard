@@ -227,12 +227,47 @@ export function SavedCardsList({
   const handleMigrateToBlob = async () => {
     try {
       setIsMigrating(true);
-      setMigrationNotice(null);
-      const res = await fetch("/api/migrate-blobs", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        setMigrationNotice(data.error || "Migration failed.");
-        return;
+      setMigrationNotice("Starting migration to Vercel Blob...");
+
+      let totalMigratedImages = 0;
+      let totalUpdatedCards = 0;
+      let remaining = 1;
+      const skippedUrls: string[] = [];
+      let safetyLoops = 0;
+
+      while (remaining > 0 && safetyLoops < 30) {
+        safetyLoops++;
+        const res = await fetch("/api/migrate-blobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ batchSize: 4, skippedUrls }),
+        });
+
+        let data: any = null;
+        const text = await res.text();
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Server returned status ${res.status}. Please try again.`);
+        }
+
+        if (!res.ok) {
+          setMigrationNotice(data?.error || `Migration failed (${res.status}).`);
+          return;
+        }
+
+        totalMigratedImages += data.migratedImages || 0;
+        totalUpdatedCards += data.updatedCards || 0;
+        remaining = data.remainingCards || 0;
+        if (Array.isArray(data.failedUrls)) {
+          skippedUrls.push(...data.failedUrls);
+        }
+
+        if (remaining > 0) {
+          setMigrationNotice(
+            `Migrating... ${totalUpdatedCards} card${totalUpdatedCards === 1 ? "" : "s"} updated (${remaining} remaining)...`
+          );
+        }
       }
 
       // Refresh card list from server and sync localStorage cache
@@ -247,12 +282,16 @@ export function SavedCardsList({
         }
       }
 
+      const skippedMsg =
+        skippedUrls.length > 0 ? ` (${skippedUrls.length} unreachable image(s) skipped)` : "";
       setMigrationNotice(
-        `Migrated ${data.migratedImages} image${data.migratedImages === 1 ? "" : "s"} across ${data.updatedCards} card${data.updatedCards === 1 ? "" : "s"} to Vercel Blob.`
+        `Done! Migrated ${totalMigratedImages} image${totalMigratedImages === 1 ? "" : "s"} across ${totalUpdatedCards} card${totalUpdatedCards === 1 ? "" : "s"} to Vercel Blob.${skippedMsg}`
       );
     } catch (err) {
       console.error("Blob migration error:", err);
-      setMigrationNotice("Network error while migrating images.");
+      setMigrationNotice(
+        (err as Error)?.message || "Network error while migrating images."
+      );
     } finally {
       setIsMigrating(false);
     }
