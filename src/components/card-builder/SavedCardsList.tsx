@@ -270,14 +270,42 @@ export function SavedCardsList({
         }
       }
 
-      // Refresh card list from server and sync localStorage cache
+      // Refresh card list from server and merge safely with localStorage cache
       const cardsRes = await fetch("/api/cards");
       if (cardsRes.ok) {
         const cardsData = await cardsRes.json();
         if (Array.isArray(cardsData.cards)) {
-          setCards(cardsData.cards);
+          const map = new Map<string, DigitalCard>();
           if (typeof window !== "undefined") {
-            localStorage.setItem("inacard_saved_cards", JSON.stringify(cardsData.cards));
+            try {
+              const rawLocal = localStorage.getItem("inacard_saved_cards");
+              if (rawLocal) {
+                const parsedLocal: DigitalCard[] = JSON.parse(rawLocal);
+                for (const lc of parsedLocal) {
+                  if (lc.slug) map.set(lc.slug.toLowerCase(), lc);
+                }
+              }
+            } catch {}
+          }
+          for (const sc of cardsData.cards as DigitalCard[]) {
+            if (!sc.slug) continue;
+            const key = sc.slug.toLowerCase();
+            const prev = map.get(key);
+            map.set(key, {
+              ...prev,
+              ...sc,
+              photoUrl: sc.photoUrl || prev?.photoUrl || "",
+              bgUrl: sc.bgUrl || prev?.bgUrl || "",
+            });
+          }
+          const merged = Array.from(map.values()).sort((a, b) => {
+            const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+            const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+            return timeB - timeA;
+          });
+          setCards(merged);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("inacard_saved_cards", JSON.stringify(merged));
           }
         }
       }
