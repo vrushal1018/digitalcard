@@ -31,6 +31,7 @@ export function SavedCardsList({
   refreshTrigger = 0,
 }: SavedCardsListProps) {
   const [cards, setCards] = useState<DigitalCard[]>([]);
+  const [hasDatabase, setHasDatabase] = useState<boolean>(true);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -70,6 +71,9 @@ export function SavedCardsList({
         let serverCards: DigitalCard[] = [];
         if (res.ok) {
           const data = await res.json();
+          if (typeof data.hasDatabase === "boolean") {
+            setHasDatabase(data.hasDatabase);
+          }
           if (Array.isArray(data.cards)) {
             serverCards = data.cards;
           }
@@ -148,7 +152,7 @@ export function SavedCardsList({
       (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
     const targetCard = cards.find((c) => c.slug.toLowerCase() === slug.toLowerCase());
     const token = (targetCard as any)?.token;
-    const query = token ? `?d=${token}` : "";
+    const query = !hasDatabase && token ? `?d=${token}` : "";
     const url = `${origin}/card/${slug}${query}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -595,7 +599,7 @@ export function SavedCardsList({
                     </button>
 
                     <a
-                      href={`/card/${c.slug}${(c as any).token ? `?d=${(c as any).token}` : ""}`}
+                      href={`/card/${c.slug}${!hasDatabase && (c as any).token ? `?d=${(c as any).token}` : ""}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
