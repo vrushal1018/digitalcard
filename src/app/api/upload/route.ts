@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { put } from "@vercel/blob";
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
@@ -26,9 +27,32 @@ export async function POST(request: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    let extension = "jpg";
+    if (file.type === "image/png") extension = "png";
+    if (file.type === "image/webp") extension = "webp";
+    const uniqueFileName = `${crypto.randomUUID()}.${extension}`;
+
+    // 1. Primary: Upload to Vercel Blob (fast global Edge CDN) when BLOB_READ_WRITE_TOKEN is configured
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      try {
+        const blob = await put(`cards/${uniqueFileName}`, buffer, {
+          access: "public",
+          contentType: file.type || "image/jpeg",
+          addRandomSuffix: false,
+        });
+        return NextResponse.json(
+          { photoUrl: blob.url, success: true, provider: "vercel-blob" },
+          { status: 201 }
+        );
+      } catch (blobErr) {
+        console.error("Vercel Blob upload error, falling back:", blobErr);
+      }
+    }
+
     const base64Image = buffer.toString("base64");
 
-    // 1. If ImgBB API key is provided, upload directly to ImgBB!
+    // 2. Fallback: If ImgBB API key is provided, upload to ImgBB
     if (clientKey && clientKey.trim()) {
       try {
         const imgbbForm = new FormData();
