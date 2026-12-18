@@ -359,22 +359,7 @@ export async function getCardBySlug(slug: string): Promise<DigitalCard | null> {
   return found || null;
 }
 
-export async function saveCardToStorage(card: DigitalCard): Promise<void> {
-  const cards = await getAllCards();
-  const existingIndex = cards.findIndex(
-    (c) => c.slug.toLowerCase() === card.slug.toLowerCase() || c.id === card.id
-  );
-
-  if (existingIndex >= 0) {
-    cards[existingIndex] = {
-      ...cards[existingIndex],
-      ...card,
-      updatedAt: card.updatedAt || new Date().toISOString(),
-    };
-  } else {
-    cards.push(card);
-  }
-
+export async function saveAllCardsToStorage(cards: DigitalCard[]): Promise<void> {
   globalThis.__INACARD_STORE__ = cards;
   const localSuccess = await writeCardsToFile(LOCAL_DATA_DIR, LOCAL_CARDS_FILE, cards);
   if (!localSuccess) {
@@ -391,6 +376,25 @@ export async function saveCardToStorage(card: DigitalCard): Promise<void> {
   }
 
   syncToGitHubApi(cards).catch(() => {});
+}
+
+export async function saveCardToStorage(card: DigitalCard): Promise<void> {
+  const cards = await getAllCards();
+  const existingIndex = cards.findIndex(
+    (c) => c.slug.toLowerCase() === card.slug.toLowerCase() || c.id === card.id
+  );
+
+  if (existingIndex >= 0) {
+    cards[existingIndex] = {
+      ...cards[existingIndex],
+      ...card,
+      updatedAt: card.updatedAt || new Date().toISOString(),
+    };
+  } else {
+    cards.push(card);
+  }
+
+  await saveAllCardsToStorage(cards);
 }
 
 export async function updateCard(

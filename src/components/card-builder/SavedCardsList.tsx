@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Search,
   X,
+  CloudUpload,
 } from "lucide-react";
 
 interface SavedCardsListProps {
@@ -35,6 +36,8 @@ export function SavedCardsList({
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [confirmingSlug, setConfirmingSlug] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationNotice, setMigrationNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -215,6 +218,46 @@ export function SavedCardsList({
     return null;
   }
 
+  const hasLegacyImgbbCards = cards.some(
+    (c) =>
+      (c.photoUrl && c.photoUrl.includes("ibb.co")) ||
+      (c.bgUrl && c.bgUrl.includes("ibb.co"))
+  );
+
+  const handleMigrateToBlob = async () => {
+    try {
+      setIsMigrating(true);
+      setMigrationNotice(null);
+      const res = await fetch("/api/migrate-blobs", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setMigrationNotice(data.error || "Migration failed.");
+        return;
+      }
+
+      // Refresh card list from server and sync localStorage cache
+      const cardsRes = await fetch("/api/cards");
+      if (cardsRes.ok) {
+        const cardsData = await cardsRes.json();
+        if (Array.isArray(cardsData.cards)) {
+          setCards(cardsData.cards);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("inacard_saved_cards", JSON.stringify(cardsData.cards));
+          }
+        }
+      }
+
+      setMigrationNotice(
+        `Migrated ${data.migratedImages} image${data.migratedImages === 1 ? "" : "s"} across ${data.updatedCards} card${data.updatedCards === 1 ? "" : "s"} to Vercel Blob.`
+      );
+    } catch (err) {
+      console.error("Blob migration error:", err);
+      setMigrationNotice("Network error while migrating images.");
+    } finally {
+      setIsMigrating(false);
+    }
+  };
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredCards = normalizedQuery
     ? cards.filter((c) => {
@@ -275,8 +318,43 @@ export function SavedCardsList({
               ? `${filteredCards.length} of ${cards.length} Cards`
               : `${cards.length} ${cards.length === 1 ? "Card" : "Cards"} Total`}
           </span>
+
+          {hasLegacyImgbbCards && (
+            <button
+              type="button"
+              onClick={handleMigrateToBlob}
+              disabled={isMigrating}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              title="Move all existing ImgBB photos to fast Vercel Blob storage"
+            >
+              {isMigrating ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Migrating...</span>
+                </>
+              ) : (
+                <>
+                  <CloudUpload className="w-3.5 h-3.5" />
+                  <span>Migrate Photos to Blob</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
+
+      {migrationNotice && (
+        <div className="mb-4 px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-sky-300 flex items-center justify-between gap-2">
+          <span>{migrationNotice}</span>
+          <button
+            type="button"
+            onClick={() => setMigrationNotice(null)}
+            className="text-sky-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {filteredCards.length === 0 ? (
         <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30">
