@@ -217,10 +217,11 @@ export function CardForm({
 
       const tokenToPass = !data.hasDatabase && data.token ? data.token : null;
 
-      // Pre-warm the public card route & edge cache so WhatsApp unfurls faster when shared
+      // Pre-warm both the public card route and the Edge OpenGraph meta endpoint
       if (activeSlug && typeof window !== "undefined") {
-        const prewarmUrl = `/card/${activeSlug}${tokenToPass ? `?d=${tokenToPass}` : ""}`;
-        fetch(prewarmUrl, { method: "GET" }).catch(() => {});
+        const suffix = tokenToPass ? `?d=${tokenToPass}` : "";
+        fetch(`/card/${activeSlug}${suffix}`, { method: "GET" }).catch(() => {});
+        fetch(`/api/meta/${activeSlug}${suffix}`, { method: "GET" }).catch(() => {});
       }
 
       if (editingSlug && onCardUpdated) {
