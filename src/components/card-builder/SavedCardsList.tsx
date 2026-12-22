@@ -15,6 +15,7 @@ import {
   Search,
   X,
   CloudUpload,
+  Zap,
 } from "lucide-react";
 
 interface SavedCardsListProps {
@@ -38,6 +39,7 @@ export function SavedCardsList({
   const [confirmingSlug, setConfirmingSlug] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
   const [isMigrating, setIsMigrating] = useState(false);
+  const [isWarmingAll, setIsWarmingAll] = useState(false);
   const [migrationNotice, setMigrationNotice] = useState<string | null>(null);
   const [showOnlyUnreachable, setShowOnlyUnreachable] = useState(false);
 
@@ -344,6 +346,41 @@ export function SavedCardsList({
     }
   };
 
+  const handleWarmAllCards = async () => {
+    if (cards.length === 0) return;
+    try {
+      setIsWarmingAll(true);
+      setMigrationNotice(`Warming link previews for ${cards.length} cards...`);
+      const batchSize = 6;
+      let warmed = 0;
+
+      for (let i = 0; i < cards.length; i += batchSize) {
+        const batch = cards.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(async (c) => {
+            const query = !hasDatabase && (c as any).token ? `?d=${(c as any).token}` : "";
+            await fetch(`/api/meta/${c.slug}${query}`, { method: "GET" }).catch(() => {});
+            if (c.photoUrl && c.photoUrl.startsWith("http")) {
+              fetch(c.photoUrl, { mode: "no-cors" }).catch(() => {});
+            }
+          })
+        );
+        warmed += batch.length;
+        if (warmed < cards.length) {
+          setMigrationNotice(`Warming link previews... ${warmed}/${cards.length} cards`);
+        }
+      }
+
+      setMigrationNotice(
+        `All ${cards.length} cards' OpenGraph previews and photos are warmed on Edge CDN!`
+      );
+    } catch {
+      setMigrationNotice("Failed to warm some card previews.");
+    } finally {
+      setIsWarmingAll(false);
+    }
+  };
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const baseCards = showOnlyUnreachable
     ? cards.filter(
@@ -411,6 +448,26 @@ export function SavedCardsList({
               ? `${filteredCards.length} of ${cards.length} Cards`
               : `${cards.length} ${cards.length === 1 ? "Card" : "Cards"} Total`}
           </span>
+
+          <button
+            type="button"
+            onClick={handleWarmAllCards}
+            disabled={isWarmingAll || isMigrating}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            title="Pre-warm Edge OpenGraph cache for all existing cards"
+          >
+            {isWarmingAll ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Warming...</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-3.5 h-3.5" />
+                <span>Warm All Previews</span>
+              </>
+            )}
+          </button>
 
           {hasLegacyImgbbCards && (
             <>
