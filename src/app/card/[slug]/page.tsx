@@ -34,7 +34,7 @@ const resolveCard = cache(async (slug: string, token?: string) => {
       if (!card) {
         // Recovery fallback if card does not exist in storage (persist in background)
         card = decoded;
-        saveCardToStorage(decoded).catch(() => {});
+        saveCardToStorage(decoded).catch(() => { });
       } else {
         // If card already exists in storage, only allow token if it is strictly NEWER
         // Legacy shared tokens without timestamp (epoch 0) will never revert newer card edits
@@ -42,7 +42,7 @@ const resolveCard = cache(async (slug: string, token?: string) => {
         const tokenTime = decoded.updatedAt ? new Date(decoded.updatedAt).getTime() : 0;
         if (tokenTime > cardTime) {
           card = decoded;
-          saveCardToStorage(decoded).catch(() => {});
+          saveCardToStorage(decoded).catch(() => { });
         }
       }
     }
