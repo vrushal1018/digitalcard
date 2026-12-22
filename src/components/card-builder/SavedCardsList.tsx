@@ -154,6 +154,11 @@ export function SavedCardsList({
     const token = (targetCard as any)?.token;
     const query = !hasDatabase && token ? `?d=${token}` : "";
     const url = `${origin}/card/${slug}${query}`;
+    // Pre-warm Edge OpenGraph metadata & photo CDN while user switches to WhatsApp
+    fetch(`/api/meta/${slug}${query}`, { method: "GET" }).catch(() => {});
+    if (targetCard?.photoUrl && targetCard.photoUrl.startsWith("http")) {
+      fetch(targetCard.photoUrl, { mode: "no-cors" }).catch(() => {});
+    }
     try {
       await navigator.clipboard.writeText(url);
       setCopiedSlug(slug);

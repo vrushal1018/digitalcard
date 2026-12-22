@@ -254,6 +254,12 @@ export function CardForm({
 
   const handleCopyLink = async () => {
     if (!cardFullUrl) return;
+    if (createdSlug) {
+      fetch(`/api/meta/${createdSlug}${querySuffix}`, { method: "GET" }).catch(() => {});
+    }
+    if (formData.photoUrl && formData.photoUrl.startsWith("http")) {
+      fetch(formData.photoUrl, { mode: "no-cors" }).catch(() => {});
+    }
     try {
       await navigator.clipboard.writeText(cardFullUrl);
       setCopiedLink(true);

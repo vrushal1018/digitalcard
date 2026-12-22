@@ -28,8 +28,23 @@ export function ShareButton({
     return "";
   };
 
+  const prewarmMetadata = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.pathname.startsWith("/card/")) {
+        const slug = parsed.pathname.slice("/card/".length).replace(/\/+$/, "");
+        if (slug) {
+          fetch(`/api/meta/${slug}${parsed.search}`, { method: "GET" }).catch(() => {});
+        }
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  };
+
   const handleShareClick = async () => {
     const url = getEffectiveUrl();
+    prewarmMetadata(url);
 
     // If native share is supported (mostly mobile browsers)
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -52,6 +67,7 @@ export function ShareButton({
 
   const handleCopy = async () => {
     const url = getEffectiveUrl();
+    prewarmMetadata(url);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
