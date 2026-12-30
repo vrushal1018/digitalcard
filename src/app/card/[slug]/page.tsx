@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { getCardBySlug, getDeletedSlugs, decodeCardToken, saveCardToStorage } from "@/lib/cards";
 import { DigitalCard } from "@/components/digital-card/DigitalCard";
 import { Sparkles } from "lucide-react";
+import { CHRISTMAS_THEME_ENABLED } from "@/lib/theme";
+import { ChristmasSnowfall } from "@/components/digital-card/ChristmasDecor";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -183,8 +185,19 @@ export default async function PublicCardPage({ params, searchParams }: CardPageP
   const shareUrl = `${appUrl}/card/${card.slug}${querySuffix}`;
 
   return (
-    <div className="min-h-screen w-full bg-white sm:bg-[#0b0e14] flex flex-col justify-start sm:justify-center items-center p-0 sm:py-10 sm:px-4">
-      <div className="w-full sm:max-w-[420px] mx-auto flex-1 sm:flex-initial flex flex-col space-y-0 sm:space-y-4">
+    <div
+      className={`relative overflow-hidden min-h-screen w-full flex flex-col justify-start sm:justify-center items-center p-0 sm:py-10 sm:px-4 ${
+        CHRISTMAS_THEME_ENABLED
+          ? "bg-white sm:bg-gradient-to-br sm:from-[#071a14] sm:via-[#0b191e] sm:to-[#220a0e]"
+          : "bg-white sm:bg-[#0b0e14]"
+      }`}
+    >
+      {CHRISTMAS_THEME_ENABLED && (
+        <div className="hidden sm:block">
+          <ChristmasSnowfall variant="page" />
+        </div>
+      )}
+      <div className="relative z-10 w-full sm:max-w-[420px] mx-auto flex-1 sm:flex-initial flex flex-col space-y-0 sm:space-y-4">
         {/* Digital Business Card */}
         <DigitalCard
           name={card.name}
@@ -207,10 +220,19 @@ export default async function PublicCardPage({ params, searchParams }: CardPageP
         />
 
         {/* Footer for the public view (no builder links) */}
-        <div className="flex items-center justify-center py-2 text-xs text-zinc-400 sm:text-zinc-500 bg-white sm:bg-transparent">
-          <span className="inline-flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-[#1886cf]" />
-            <span>Powered by Ina</span>
+        <div className="flex items-center justify-center py-2 text-xs text-zinc-400 sm:text-amber-100/70 bg-white sm:bg-transparent">
+          <span className="inline-flex items-center gap-1.5">
+            {CHRISTMAS_THEME_ENABLED ? (
+              <>
+                <span>🎄</span>
+                <span>Powered by Ina &bull; Season&apos;s Greetings</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3 h-3 text-[#1886cf]" />
+                <span>Powered by Ina</span>
+              </>
+            )}
           </span>
         </div>
       </div>

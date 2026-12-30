@@ -27,6 +27,13 @@ import {
   FacebookIcon,
   GoogleBusinessIcon,
 } from "./SocialIcons";
+import { CHRISTMAS_THEME_ENABLED } from "@/lib/theme";
+import {
+  ChristmasSnowfall,
+  ChristmasLightsBar,
+  ChristmasGreetingBadge,
+  ChristmasHollyAccent,
+} from "./ChristmasDecor";
 
 export interface DigitalCardProps {
   name: string;
@@ -149,12 +156,22 @@ export function DigitalCard({
       <div
         className={`relative overflow-hidden bg-white flex-1 flex flex-col justify-between transition-all duration-300 font-poppins ${
           isPreview
-            ? "rounded-[32px] sm:rounded-[38px] border border-zinc-200/80 shadow-xl"
-            : "w-full min-h-screen sm:min-h-0 rounded-none sm:rounded-[38px] border-0 sm:border sm:border-zinc-200/90 shadow-none sm:shadow-2xl"
+            ? `rounded-[32px] sm:rounded-[38px] border shadow-xl ${
+                CHRISTMAS_THEME_ENABLED ? "border-amber-300/60 shadow-red-950/20" : "border-zinc-200/80"
+              }`
+            : `w-full min-h-screen sm:min-h-0 rounded-none sm:rounded-[38px] border-0 sm:border shadow-none sm:shadow-2xl ${
+                CHRISTMAS_THEME_ENABLED ? "sm:border-amber-300/60 sm:shadow-emerald-950/50" : "sm:border-zinc-200/90"
+              }`
         }`}
       >
-        {/* Top Vivid Blue Banner */}
-        <div className="relative w-full h-44 sm:h-52 bg-[#1886cf] overflow-hidden flex flex-col items-center justify-start text-white flex-shrink-0">
+        {/* Top Vivid Blue Banner (with automatic global Christmas accents) */}
+        <div
+          className={`relative w-full h-44 sm:h-52 overflow-hidden flex flex-col items-center justify-start text-white flex-shrink-0 ${
+            CHRISTMAS_THEME_ENABLED
+              ? "bg-gradient-to-br from-[#0f3d2e] via-[#14532d] to-[#7f1d1d]"
+              : "bg-[#1886cf]"
+          }`}
+        >
           {/* Custom Theme Background (if provided) */}
           {bgUrl && (
             <div className="absolute inset-0 z-0 select-none">
@@ -173,10 +190,23 @@ export function DigitalCard({
                   rel="noopener noreferrer"
                   title="Visit Ina SpaceWorks (inaspaceworks.com)"
                   aria-label="Ina SpaceWorks Website"
-                  className="absolute right-0 bottom-0 w-[42%] h-[50%] z-10 cursor-pointer rounded-tl-xl hover:bg-white/5 active:bg-white/10 transition-colors"
+                  className="absolute right-0 bottom-0 w-[42%] h-[50%] z-30 cursor-pointer rounded-tl-xl hover:bg-white/5 active:bg-white/10 transition-colors"
                 />
               )}
             </div>
+          )}
+
+          {/* Subtle global Christmas overlay */}
+          {CHRISTMAS_THEME_ENABLED && (
+            <>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 z-[5] pointer-events-none bg-gradient-to-b from-red-950/20 via-transparent to-emerald-950/35"
+              />
+              <ChristmasLightsBar />
+              <ChristmasSnowfall variant="header" />
+              <ChristmasGreetingBadge />
+            </>
           )}
         </div>
 
@@ -184,18 +214,25 @@ export function DigitalCard({
         <div className="relative z-10 w-full max-w-lg mx-auto px-4 sm:px-6 pb-8 bg-white text-zinc-900 flex-1 flex flex-col justify-between">
           <div className="w-full">
             {/* Overlapping Avatar Circle */}
-            <div className="relative -mt-14 sm:-mt-16 w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 sm:border-[5px] border-white shadow-md mx-auto overflow-hidden bg-[#d6cec7] flex items-center justify-center z-20">
-              {photoUrl ? (
-                <img
-                  src={photoUrl}
-                  alt={displayName}
-                  className="w-full h-full object-cover object-center"
-                />
-              ) : (
-                <span className="text-xs sm:text-[13px] font-semibold tracking-widest text-[#666059] uppercase select-none">
-                  PHOTO
-                </span>
-              )}
+            <div className="relative -mt-14 sm:-mt-16 w-28 h-28 sm:w-32 sm:h-32 mx-auto z-20">
+              {CHRISTMAS_THEME_ENABLED && <ChristmasHollyAccent />}
+              <div
+                className={`w-full h-full rounded-full border-4 sm:border-[5px] border-white shadow-md overflow-hidden bg-[#d6cec7] flex items-center justify-center ${
+                  CHRISTMAS_THEME_ENABLED ? "ring-2 ring-[#d4af37]/80 shadow-lg" : ""
+                }`}
+              >
+                {photoUrl ? (
+                  <img
+                    src={photoUrl}
+                    alt={displayName}
+                    className="w-full h-full object-cover object-center"
+                  />
+                ) : (
+                  <span className="text-xs sm:text-[13px] font-semibold tracking-widest text-[#666059] uppercase select-none">
+                    PHOTO
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Identity: Name, Designation & Company */}
@@ -211,7 +248,11 @@ export function DigitalCard({
                 )}
               </h1>
 
-              <p className="text-sm sm:text-[15px] font-semibold text-[#1886cf] mt-1 leading-snug">
+              <p
+                className={`text-sm sm:text-[15px] font-semibold mt-1 leading-snug ${
+                  CHRISTMAS_THEME_ENABLED ? "text-[#15803d]" : "text-[#1886cf]"
+                }`}
+              >
                 {displayDesignation}
               </p>
 
@@ -251,7 +292,13 @@ export function DigitalCard({
             </div>
 
             {/* Details Information Box */}
-            <div className="bg-[#f4f2ee] border border-[#eae6de] rounded-2xl sm:rounded-3xl p-5 sm:p-6 my-2 space-y-4 text-left">
+            <div
+              className={`rounded-2xl sm:rounded-3xl p-5 sm:p-6 my-2 space-y-4 text-left border ${
+                CHRISTMAS_THEME_ENABLED
+                  ? "bg-gradient-to-br from-[#fdfbf7] via-[#f7f4ee] to-[#f4f8f5] border-[#e7dcc4]"
+                  : "bg-[#f4f2ee] border-[#eae6de]"
+              }`}
+            >
               {/* Phone field */}
               {phoneNumber && (
                 <div>
@@ -399,7 +446,11 @@ export function DigitalCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-disabled={!phoneNumber}
-                className={`w-full py-3.5 px-6 rounded-full bg-[#1886cf] hover:bg-[#1578bb] active:scale-[0.99] text-white font-semibold text-sm sm:text-[15px] flex items-center justify-center gap-2 shadow-sm transition-all select-none ${
+                className={`w-full py-3.5 px-6 rounded-full active:scale-[0.99] text-white font-semibold text-sm sm:text-[15px] flex items-center justify-center gap-2 shadow-sm transition-all select-none ${
+                  CHRISTMAS_THEME_ENABLED
+                    ? "bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#991b1b] hover:from-[#991b1b] hover:to-[#7f1d1d]"
+                    : "bg-[#1886cf] hover:bg-[#1578bb]"
+                } ${
                   !phoneNumber ? "opacity-50 pointer-events-none cursor-not-allowed" : "cursor-pointer"
                 }`}
               >
@@ -410,7 +461,11 @@ export function DigitalCard({
                 type="button"
                 onClick={handleSaveContact}
                 disabled={!phoneNumber}
-                className="w-full py-3.5 px-6 rounded-full bg-[#1886cf] hover:bg-[#1578bb] active:scale-[0.99] text-white font-semibold text-sm sm:text-[15px] flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
+                className={`w-full py-3.5 px-6 rounded-full active:scale-[0.99] text-white font-semibold text-sm sm:text-[15px] flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none ${
+                  CHRISTMAS_THEME_ENABLED
+                    ? "bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#991b1b] hover:from-[#991b1b] hover:to-[#7f1d1d]"
+                    : "bg-[#1886cf] hover:bg-[#1578bb]"
+                }`}
               >
                 {hasSaved ? (
                   <>
